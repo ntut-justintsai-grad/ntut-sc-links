@@ -1,0 +1,1 @@
+{"name":"ntut-sc-links","private":true,"type":"module","scripts":{"test":"node --test tests/directory.test.mjs"}}
