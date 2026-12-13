@@ -1,0 +1,100 @@
+{
+  "name": "北科學生議會",
+  "english": "Taipei Tech Student Congress",
+  "byline": "學以致用，權力以赴",
+  "instagram": "ntut_sc",
+  "tone": "sky",
+  "logo": "",
+  "links": [
+    {
+      "id": "voice",
+      "category": "學生權益",
+      "title": "學權意見反映",
+      "desc": "向學生會提出校園建議與申訴",
+      "url": "https://forms.gle/RM8C9xQe72mbMBGM7",
+      "icon": "chat",
+      "visible": true
+    },
+    {
+      "id": "check",
+      "category": "學生權益",
+      "title": "學權案件進度查詢",
+      "desc": "追蹤學生會受理案件的處理進度",
+      "url": "https://script.google.com/macros/s/AKfycbwL5b39wN7lR4jLmvOH4I1YdXx6pjyv5IQIOBngpCKZoQziWMTYYcBgDtjnNhFRQfEBdw/exec",
+      "icon": "search",
+      "visible": true
+    },
+    {
+      "id": "law",
+      "category": "資訊公開",
+      "title": "學生自治會法規彙編",
+      "desc": "查閱組織章程及各項自治法規",
+      "url": "https://drive.google.com/drive/folders/1N9qJJI4orXrwpxxvE6PsF7K_POTqqq_O",
+      "icon": "law",
+      "visible": true
+    },
+    {
+      "id": "money",
+      "category": "資訊公開",
+      "title": "學生會費月報表",
+      "desc": "查看每月會費收支明細",
+      "url": "https://drive.google.com/drive/folders/1JtXX7ZlCQICV0UzN5uSd-SJ2dU3JKa5Z?usp=sharing",
+      "icon": "report",
+      "visible": true
+    },
+    {
+      "id": "ig",
+      "category": "議會專題",
+      "title": "學生議會 Instagram",
+      "desc": "追蹤 @ntut_sc 的最新消息",
+      "url": "https://www.instagram.com/ntut_sc/",
+      "icon": "instagram",
+      "visible": true
+    },
+    {
+      "id": "election",
+      "category": "議會專題",
+      "title": "地方選舉投票指南",
+      "desc": "時事前線 ｜ 投票前要注意哪些事？",
+      "url": "https://www.instagram.com/ntut_sc/p/DgOxar1GG1x/",
+      "icon": "vote",
+      "visible": true
+    },
+    {
+      "id": "women",
+      "category": "議會專題",
+      "title": "女性參政與性別平權",
+      "desc": "時事前線 ｜ 從選舉看女性的政治參與",
+      "url": "https://www.instagram.com/ntut_sc/p/DftXIh9GKjz/",
+      "icon": "people",
+      "visible": true
+    },
+    {
+      "id": "rights",
+      "category": "議會專題",
+      "title": "認識多元性別與平權",
+      "desc": "時事前線 ｜ 從日常生活看見多元",
+      "url": "https://www.instagram.com/ntut_sc/p/DfGrf4FGHpD/",
+      "icon": "heart",
+      "visible": true
+    },
+    {
+      "id": "train",
+      "category": "議會專題",
+      "title": "大學生的台鐵優惠",
+      "desc": "時事前線 ｜ 大學生搭車有哪些選擇？",
+      "url": "https://www.instagram.com/ntut_sc/p/Dev2ThKmHKJ/",
+      "icon": "train",
+      "visible": true
+    },
+    {
+      "id": "equity",
+      "category": "議會專題",
+      "title": "校園裡的月經平權",
+      "desc": "北科時事 ｜ 認識校園生理用品的提供情形",
+      "url": "https://www.instagram.com/ntut_sc/p/Dei1u8MGKar/",
+      "icon": "school",
+      "visible": true
+    }
+  ]
+}
