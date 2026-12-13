@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="820" viewBox="0 0 1500 820" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="cloud" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fffef5"/><stop offset="1" stop-color="#fffef5" stop-opacity="0"/></linearGradient>
+ <g id="bird" fill="#497189"><path d="M-14 -5q8 0 14 5Q7 -5 14 -3Q5 -2 0 3Q-7 -3 -14 -5"/></g>
+</defs>
+<g fill="url(#cloud)" opacity=".72">
+ <path d="M0 177Q42 166 76 179Q117 148 182 178Q221 175 239 191Q266 190 286 206L400 219L0 238Z"/>
+ <path d="M0 282Q69 267 104 277Q155 238 193 251Q231 217 277 250Q300 247 329 268L414 277L513 290L0 325Z"/>
+ <path d="M1500 94Q1448 91 1429 106Q1387 87 1352 118Q1304 109 1273 134L1162 141L1500 162Z"/>
+ <path d="M1500 224Q1481 213 1433 223Q1402 187 1361 201Q1320 169 1263 210Q1222 193 1177 236Q1139 230 1118 248L988 264L1500 292Z"/>
+</g>
+<g opacity=".76">
+<use href="#bird" transform="translate(324 157) rotate(-6) scale(.85)"/>
+<use href="#bird" transform="translate(370 130) rotate(14) scale(.59)"/>
+<use href="#bird" transform="translate(398 161) rotate(-20) scale(.44)"/>
+<use href="#bird" transform="translate(1095 287) rotate(-8) scale(.7)"/>
+<use href="#bird" transform="translate(1128 300) rotate(12) scale(.47)"/>
+</g></svg>
