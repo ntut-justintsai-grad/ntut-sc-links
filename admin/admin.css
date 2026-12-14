@@ -156,3 +156,5 @@ hr{margin:25px 0;border:none;height:1px;background:var(--border)}
  .signin-card .badge{height:76px;width:76px}
  .itemTitle{padding:9px 0}
 }
+
+.member-term{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.member-term .field{font-size:.85rem}.member .actions{flex-wrap:wrap}.member .member-term{margin:4px 0}.member-status{font-weight:650}.member .term-actions{justify-content:flex-end;width:100%}.term-preset{display:flex;flex-wrap:wrap;gap:6px}.term-preset button{font-size:.84rem}.member{padding:12px 0;border-bottom:1px solid var(--border)}.member:last-child{border:0}

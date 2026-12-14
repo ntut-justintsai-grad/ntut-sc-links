@@ -1,5 +1,5 @@
 import {icon,esc,asset,siteUrl,labels,palette,clean,isWeb,getContent,visibleData,renderPortal,popup,tell} from '../assets/common.js?v=2'
-import {googleClient,request} from './github.js?v=2'
+import {googleClient,request} from './github.js?v=3'
 const root=document.getElementById('editor')
 const $=s=>root.querySelector(s)
 const clone=structuredClone
@@ -251,33 +251,56 @@ function statsPanel({counts,date}){
 }
 function teamPanel(members){
  const opts=role=>Object.entries(roles).reverse().map(([k,v])=>`<option value="${k}" ${k===role?'selected':''}>${v}</option>`).join('')
- $('#panel').innerHTML=`<section class="panel"><h2>成員權限</h2>
- <p>編輯者可改草稿、看統計。發布者也能更新首頁。最高管理員可增減成員、調整權限。</p>
+ const fields=(m={})=>`<div class="member-term">
+ <label class="field">啟用日期<input type="date" name="start_on" value="${esc(m.start_on||'')}"></label>
+ <label class="field">到期日期<input type="date" name="end_on" value="${esc(m.end_on||'')}"></label></div>`
+ const status=m=>m.term==='expired'?'已到期':m.term==='scheduled'?'尚未啟用':m.active?'已啟用 · 已綁定':'等待首次登入'
+ const fmt=m=>[m.start_on?'自 '+m.start_on:'即日起',m.end_on?'至 '+m.end_on+'（含當日）':'無期限'].join(' · ')
+ $('#panel').innerHTML=`<section class="panel"><h2>成員權限與任期</h2>
+ <p>編輯者可改草稿、看統計。發布者也能更新首頁。最高管理員可增減成員、調整權限。啟用及到期日期使用臺北時間；到期當日 23:59:59 後停止存取。日期留空即不限。請保留至少一位已登入的永久最高管理員。</p>
  <form id="invite" class="fields">${field('Google 帳號','email','',254,'required type="email" autocomplete="off" placeholder="輸入完整信箱"')}
- <div class="actions"><select aria-label="新增成員權限" name="role">${opts('editor')}</select><button class="solid">新增成員</button></div></form>
- <p>新增後請自行將後台網址交給對方，系統不會寄信。首次登入會綁定 Google 帳號。</p><hr>
- ${members.map((m,i)=>`<div class="member"><span>${esc(m.email)}<small>${m.active?'已綁定':'等待首次登入'}</small></span>
- ${account.email===m.email?'<b>本人 · 最高管理員</b>':`<div class="actions"><select data-role="${i}" aria-label="調整 ${esc(m.email)} 的權限">${opts(m.role)}</select><button data-remove="${i}" class="bare">移除</button></div>`}</div>`).join('')}</section>`
- const change=(email,role)=>{
+ <label class="field">權限<select aria-label="新增成員權限" name="role">${opts('editor')}</select></label>
+ ${fields()}
+ <div class="term-preset"><button class="sub" type="button" data-months="6">半年</button><button class="sub" type="button" data-months="12">一年</button><button class="sub" type="button" data-months="0">無期限</button></div>
+ <div class="actions"><button class="solid">新增成員</button></div></form>
+ <p>新增後請將後台網址交給對方，系統不會寄信。首次登入會綁定 Google 帳號。到期成員可由管理員延長任期。</p><hr>
+ ${members.map((m,i)=>`<div class="member"><span><b>${esc(m.email)}</b><small class="member-status">${status(m)} · ${roles[m.role]}</small><small>${fmt(m)}</small></span>
+ ${account.email===m.email?'<b>本人</b>':`<form class="fields member-form" data-member="${i}"><label class="field">權限<select name="role" aria-label="調整 ${esc(m.email)} 的權限">${opts(m.role)}</select></label>${fields(m)}
+ <div class="actions term-actions"><button class="sub" type="submit">儲存權限</button><button type="button" data-remove="${i}" class="bare">移除</button></div></form>`}</div>`).join('')}</section>`
+ const change=(email,role,start_on=null,end_on=null)=>{
+  if(start_on&&end_on&&start_on>end_on)return tell('啟用日期不得晚於到期日期')
   const label=role?roles[role]:'移除'
-  confirmBox(role?'確認授予權限？':'移除成員？',email+' · '+label+(role==='owner'?'。對方將能管理所有成員，包含你。':''),'確認',async()=>{
+  confirmBox(role?'確認授予權限？':'移除成員？',email+' · '+label+(role?' · '+fmt({start_on,end_on}):'')+(role==='owner'?'。對方將能管理所有成員，包含你。':''),'確認',async()=>{
    const el=$('#panel');el.inert=true
    try{
-    const result=await call(role?'setRole':'remove',{email,role})
+    const result=await call(role?'setRole':'remove',{email,role,start_on,end_on})
     if(el.isConnected)teamPanel(result.members)
     tell('成員權限已更新')
    }catch(e){tell(e.message)}finally{el.inert=false}
   })
  }
+ const values=form=>{const f=new FormData(form);return [f.get('role'),f.get('start_on')||null,f.get('end_on')||null]}
  $('#invite').onsubmit=e=>{
   e.preventDefault();const f=new FormData(e.target),email=f.get('email').trim().toLowerCase()
   if(members.some(m=>m.email===email))return tell('已在成員名單中，可直接修改權限')
-  change(email,f.get('role'))
+  change(email,...values(e.target))
  }
- root.querySelectorAll('[data-role]').forEach(s=>s.onchange=()=>{
-  const m=members[s.dataset.role],role=s.value;s.value=m.role;change(m.email,role)
+ root.querySelectorAll('[data-months]').forEach(btn=>btn.onclick=()=>{
+  const months=Number(btn.dataset.months),form=$('#invite')
+  const taipei=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
+  const start=form.elements.start_on.value||taipei
+  if(!months){form.elements.end_on.value='';return}
+  const [y,m,d]=start.split('-').map(Number)
+  const last=new Date(Date.UTC(y,m-1+months+1,0)).getUTCDate()
+  const end=new Date(Date.UTC(y,m-1+months,Math.min(d,last)))
+  end.setUTCDate(end.getUTCDate()-1)
+  form.elements.start_on.value=start;form.elements.end_on.value=end.toISOString().slice(0,10)
+ })
+ root.querySelectorAll('[data-member]').forEach(form=>form.onsubmit=e=>{
+  e.preventDefault();change(members[form.dataset.member].email,...values(form))
  })
  root.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>change(members[b.dataset.remove].email))
 }
+
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))$('#look')?.classList.remove('viewing')})
 login()
