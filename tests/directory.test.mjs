@@ -2,11 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {clean,visibleData,isWeb,esc,renderPortal} from '../assets/common.js'
-import {resolveRepo,publish,serialize} from '../admin/github.js'
+import {request} from '../admin/github.js'
 
 const current=clean(JSON.parse(await readFile(new URL('../data/links.json',import.meta.url),'utf8')))
 globalThis.location={hostname:'example.github.io',pathname:'/congress/admin/'}
-const repository=resolveRepo()
+const serialize=d=>JSON.stringify(visibleData(d))
 const after=structuredClone(current)
 after.links.unshift({...current.links[0],id:'new-link',title:'使用者測試',url:'https://example.org/'})
 after.links[1].visible=false
@@ -25,31 +25,29 @@ test('拒絕無效網址及重複 ID，文字須跳脫',()=>{
  assert.throws(()=>clean({...current,logo:'https://example.org/track.png'}))
  assert(!esc('<img src=x onerror="a">').includes('<'))
 })
-test('可移轉 GitHub Pages 帳號及更名',()=>{
- assert.equal(repository,'example/congress')
- assert.equal(resolveRepo({hostname:'new-owner.github.io',pathname:'/new-name/admin/'}),'new-owner/new-name')
- assert.equal(resolveRepo({hostname:'council.github.io',pathname:'/admin/'}),'council/council.github.io')
- assert.equal(resolveRepo({hostname:'localhost',pathname:'/admin/'}),'')
+test('後台僅以 Google 登入資料呼叫議會端點，不傳 GitHub 權杖',async()=>{
+ const out=await request('save',{token:'sample',nonce:'challenge'},{version:9,doc:after},async(url,init)=>{
+  assert.match(url,/\.supabase\.co\/functions\/v1\/council$/)
+  assert.equal(init.credentials,'omit')
+  const body=JSON.parse(init.body)
+  assert.equal(body.version,9)
+  assert.equal(body.action,'save')
+  assert.equal(body.token,'sample')
+  assert.equal(body.nonce,'challenge')
+  assert.deepEqual(body.doc,after)
+  return Response.json({version:10})
+ })
+ assert.equal(out.version,10)
 })
-test('GitHub 提交使用原始版本的 SHA、正確的中文編碼及公開清單',async()=>{
- const calls=[]
- const api=async(url,init)=>{
-  calls.push([url,init])
-  return init.method==='PUT'?Response.json({commit:{sha:'new'}}):Response.json({sha:'old',content:Buffer.from(serialize(current)).toString('base64')})
+test('版本衝突、未登入、無權限時提示處理方式',async()=>{
+ for(const [error,status] of [['conflict',409],['login',401],['denied',403]]){
+  await assert.rejects(request('publish',{}, {},async()=>Response.json({error},{status})),{code:error})
  }
- const out=await publish(repository,'mock',current,after,api)
- assert.equal(out.sha,'new');assert.equal(calls.length,2)
- const payload=JSON.parse(calls[1][1].body)
- assert.equal(calls[1][0],'https://api.github.com/repos/example/congress/contents/data/links.json')
- assert.equal(payload.sha,'old')
- assert.deepEqual(JSON.parse(Buffer.from(payload.content,'base64')),visibleData(after))
 })
-test('版本衝突與未授權時停止寫入',async()=>{
- let requests=0
- const conflict=async()=>{requests++;return Response.json({sha:'changed',content:Buffer.from(serialize({...current,name:'新版'})).toString('base64')})}
- await assert.rejects(publish(repository,'mock',current,after,conflict),/其他管理員/)
- assert.equal(requests,1)
- await assert.rejects(publish(repository,'mock',current,after,async()=>new Response(null,{status:403})),/授權失敗/)
+test('前端和雲端使用相同的連結資料格式',async()=>{
+ const get=f=>readFile(new URL('../'+f,import.meta.url),'utf8')
+ const [source,edge]=await Promise.all([get('assets/common.js'),get('backend/index.ts')])
+ assert(edge.includes(source.slice(source.indexOf('export const isWeb='),source.indexOf('export function visibleData')).trim()))
 })
 test('首頁不渲染已隱藏的連結，分類可切換',()=>{
  const buttons=[0,1,2,3].map(index=>({dataset:{index},setAttribute(){}}))
