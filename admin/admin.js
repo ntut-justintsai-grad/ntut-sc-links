@@ -1,5 +1,6 @@
 import {icon,esc,asset,siteUrl,labels,palette,clean,isWeb,getContent,visibleData,renderPortal,popup,tell} from '../assets/common.js?v=2'
 import {googleClient,request} from './github.js?v=3'
+import {parseRoster} from './import.js?v=4'
 const root=document.getElementById('editor')
 const $=s=>root.querySelector(s)
 const clone=structuredClone
@@ -249,6 +250,64 @@ function statsPanel({counts,date}){
  <tbody>${rows.map(row).join('')}</tbody><tfoot>${row(['合計',sum])}</tfoot></table></div></section>`
  $('#refresh').onclick=draw
 }
+function batchImport(members,refresh){
+ const opts=()=>Object.entries(roles).reverse().map(([k,v])=>`<option value="${k}">${v}</option>`).join('')
+ const existing=new Set(members.map(m=>m.email))
+ const dates=$('#invite')
+ const start=dates.elements.start_on.value,end=dates.elements.end_on.value
+ const el=popup(`<h2 id="dialogtitle">批次匯入人事名單</h2>
+ <p>從 Excel 或 Google 試算表複製表格（含「電子信箱」欄標題），貼到下方。也可選擇匯出的 CSV UTF-8 或 TSV 檔。預設只匯入原表「學生議會」區段；已篩選的信箱清單可直接貼上。</p>
+ <div class="fields"><label class="field">人事名單<textarea id="roster-text" rows="5" maxlength="200000" placeholder="在這裡貼上表格或信箱清單"></textarea></label>
+ <label class="field">選取 CSV／TSV 檔<input id="roster-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"></label>
+ <label class="field">匯入範圍<select id="roster-scope"><option value="council">只匯入學生議會區段（若表格含會別）</option><option value="all">所有資料（我已自行篩選）</option></select></label>
+ <div class="actions"><button type="button" class="sub" id="roster-parse">預覽名單</button></div>
+ <p class="note">表格僅在瀏覽器解析，只傳送選取的信箱、權限及任期，不儲存其他人事資料。</p><div id="roster-preview" aria-live="polite"></div></div>`,'bulk-box')
+ const q=s=>el.querySelector(s)
+ let candidates=[]
+ const invalidate=()=>{candidates=[];q('#roster-preview').innerHTML=''}
+ q('#roster-text').oninput=invalidate
+ q('#roster-scope').onchange=invalidate
+ q('#roster-file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return
+  if(f.size>800000)return tell('檔案太大，請分批匯入')
+  q('#roster-text').value=await f.text();invalidate()
+ }
+ q('#roster-parse').onclick=()=>{
+  try{
+   const parsed=parseRoster(q('#roster-text').value,q('#roster-scope').value==='council')
+   const skipped=parsed.emails.filter(email=>existing.has(email))
+   candidates=parsed.emails.filter(email=>!existing.has(email))
+   if(candidates.length>150)throw Error('每批最多 150 位新成員，請分批操作。')
+   q('#roster-preview').innerHTML=`<div class="bulk-summary"><b>可新增 ${candidates.length} 人</b><small>重複 ${parsed.duplicates} 筆 · 已有權限 ${skipped.length} 人 · 略過其他會別 ${parsed.excluded} 筆 · 無效信箱 ${parsed.invalid} 筆</small></div>
+   ${skipped.length?'<p class="note">已存在的成員將保留原權限與任期。</p>':''}
+   ${candidates.length?`<div class="member-term"><label class="field">共同啟用日期<input type="date" id="bulk-start" value="${esc(start)}"></label><label class="field">共同到期日期<input type="date" id="bulk-end" value="${esc(end)}"></label></div>
+   <label class="field">統一設定角色<select id="role-all">${opts()}</select></label>
+   <div class="actions"><button type="button" class="bare" id="select-all">全選</button><button type="button" class="bare" id="select-none">取消全選</button></div>
+   <div class="bulk-rows">${candidates.map((email,i)=>`<div class="bulk-row"><label><input type="checkbox" data-index="${i}" checked> <span>${esc(email)}</span></label><select aria-label="設定 ${esc(email)} 權限" data-bulk-role="${i}">${opts()}</select></div>`).join('')}</div>
+   <button type="button" class="solid" id="bulk-submit">確認匯入</button>`:'<p>沒有可新增的信箱，請檢查欄位或範圍。</p>'}`
+   if(!candidates.length)return
+   const checks=()=>[...el.querySelectorAll('[data-index]')]
+   q('#select-all').onclick=()=>checks().forEach(c=>c.checked=true)
+   q('#select-none').onclick=()=>checks().forEach(c=>c.checked=false)
+   q('#role-all').onchange=e=>el.querySelectorAll('[data-bulk-role]').forEach(s=>s.value=e.target.value)
+   q('#bulk-submit').onclick=()=>{
+    const start_on=q('#bulk-start').value||null,end_on=q('#bulk-end').value||null
+    if(start_on&&end_on&&start_on>end_on)return tell('啟用日期不得晚於到期日期')
+    const grants=checks().filter(c=>c.checked).map(c=>({email:candidates[Number(c.dataset.index)],role:q('[data-bulk-role="'+c.dataset.index+'"]').value,start_on,end_on}))
+    if(!grants.length)return tell('請選擇至少一位成員')
+    const summary=Object.keys(roles).map(k=>roles[k]+' '+grants.filter(g=>g.role===k).length+' 人').join('、')
+    confirmBox('確認批次授予權限？',summary+'。啟用：'+(start_on||'即日起')+'，到期：'+(end_on||'無期限')+'。最高管理員可管理所有成員，已存在的帳號不會變更。','授予權限',async()=>{
+     el.close();const panel=$('#panel');panel.inert=true
+     try{
+      const result=await call('bulkAdd',{members:grants})
+      if(panel.isConnected)refresh(result.members)
+      tell('成功新增 '+result.added+' 人，略過既有 '+result.skipped+' 人')
+     }catch(e){tell(e.message)}finally{panel.inert=false}
+    })
+   }
+  }catch(e){invalidate();tell(e.message)}
+ }
+}
 function teamPanel(members){
  const opts=role=>Object.entries(roles).reverse().map(([k,v])=>`<option value="${k}" ${k===role?'selected':''}>${v}</option>`).join('')
  const fields=(m={})=>`<div class="member-term">
@@ -262,7 +321,7 @@ function teamPanel(members){
  <label class="field">權限<select aria-label="新增成員權限" name="role">${opts('editor')}</select></label>
  ${fields()}
  <div class="term-preset"><button class="sub" type="button" data-months="6">半年</button><button class="sub" type="button" data-months="12">一年</button><button class="sub" type="button" data-months="0">無期限</button></div>
- <div class="actions"><button class="solid">新增成員</button></div></form>
+ <div class="actions"><button class="solid">新增成員</button><button type="button" class="sub" id="batch-import">批次匯入人事名單</button></div></form>
  <p>新增後請將後台網址交給對方，系統不會寄信。首次登入會綁定 Google 帳號。到期成員可由管理員延長任期。</p><hr>
  ${members.map((m,i)=>`<div class="member"><span><b>${esc(m.email)}</b><small class="member-status">${status(m)} · ${roles[m.role]}</small><small>${fmt(m)}</small></span>
  ${account.email===m.email?'<b>本人</b>':`<form class="fields member-form" data-member="${i}"><label class="field">權限<select name="role" aria-label="調整 ${esc(m.email)} 的權限">${opts(m.role)}</select></label>${fields(m)}
@@ -285,6 +344,7 @@ function teamPanel(members){
   if(members.some(m=>m.email===email))return tell('已在成員名單中，可直接修改權限')
   change(email,...values(e.target))
  }
+ $('#batch-import').onclick=()=>batchImport(members,teamPanel)
  root.querySelectorAll('[data-months]').forEach(btn=>btn.onclick=()=>{
   const months=Number(btn.dataset.months),form=$('#invite')
   const taipei=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
