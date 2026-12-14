@@ -118,3 +118,41 @@ hr{margin:25px 0;border:none;height:1px;background:var(--border)}
  .panel{padding:18px}.fields{gap:12px}.upload{gap:11px}.upload>img{width:52px;height:52px}.swatches span{font-size:.85rem;padding:5px 8px}
 }
 @media(max-width:370px){.sections button svg,.bar button svg{display:none}.sections button{font-size:.85rem}.intro .sub{flex:none}.manage button{width:30px}.choices span{min-width:37px}.swatches span{padding:5px 6px}}
+
+.signin{display:grid;place-items:center;padding:28px 16px}
+.signin-card{width:min(100%,424px);min-width:0;text-align:center;background:#fffffff0;border-radius:28px;padding:40px 30px 30px;border:1px solid #fffcf1;box-shadow:0 18px 50px #233d4e14}
+.signin h1{font-family:'Noto Serif TC',PMingLiU,serif;font-size:clamp(1.5rem,7vw,2rem);letter-spacing:.1em;text-indent:.1em}
+.eyebrow{color:var(--tone);margin:22px 0 6px;font:600 .73rem Georgia,serif;letter-spacing:.13em}
+.sign-title{color:#93484a;font-weight:600;letter-spacing:.18em;text-indent:.18em;margin:6px auto 24px}
+#google{display:grid;justify-items:center;min-height:40px;max-width:100%;overflow:hidden}
+#sign-status,.signin details,.back-home{font-size:.88rem;color:var(--sub)}
+#sign-status{margin:12px auto 24px;min-height:24px}
+.signin details{border-top:1px solid var(--border);padding:16px 0;line-height:1.7}
+.signin details p{margin-top:9px;text-align:left}
+.signin summary{cursor:pointer}
+.back-home,.account button{font-weight:650;color:var(--blue);padding:6px 4px}
+.back-home:hover,.account button:hover{text-decoration:underline}
+.account,.member{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:.92rem;margin-bottom:16px}
+.account{border-bottom:1px solid var(--border);padding-bottom:10px;color:var(--sub)}
+.account button{flex-shrink:0}
+.account span,.member span{overflow-wrap:anywhere}
+.member{flex-wrap:wrap}
+.member small{display:block;color:var(--sub)}
+.member select,#invite select{background:#f4f7f8;border-radius:10px;padding:9px;border:1px solid var(--border)}
+#invite{margin:18px auto}
+.account .actions,.warning .actions{margin-top:10px}
+.sections{flex-wrap:wrap;gap:6px 22px}
+.scroll-table{overflow:auto;margin-top:1rem}
+.scroll-table table{border-collapse:collapse;width:100%;min-width:365px;font-size:.91rem;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll-table th,.scroll-table td{padding:12px 7px;border-bottom:1px solid var(--border)}
+.scroll-table tr>:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}
+.scroll-table tfoot{font-weight:700;background:#edf4f5}
+.mini .school,.mini .city{width:164px;height:213px;top:0;opacity:.74;background-size:100% auto}
+.mini .school{left:-4%}.mini .city{right:-3%}
+@media(max-width:590px){
+ .sections{gap:2px}.sections button{gap:3px;padding:11px 2px}
+ .sections button svg{display:none}
+ .signin-card{padding:30px 16px 20px}
+ .signin-card .badge{height:76px;width:76px}
+ .itemTitle{padding:9px 0}
+}

@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com; connect-src 'self' https://accounts.google.com https://slwoznvcagrezubuwggj.supabase.co; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>連結管理｜北科學生議會</title>
 <link rel="icon" href="../assets/congress.jpg">
-<link rel="stylesheet" href="../assets/style.css">
-<link rel="stylesheet" href="./admin.css">
+<link rel="stylesheet" href="../assets/style.css?v=2">
+<link rel="stylesheet" href="./admin.css?v=2">
 </head>
 <body class="editing">
-<div id="editor"><p class="empty" role="status">正在讀取連結…</p></div>
-<script type="module" src="./admin.js"></script>
+<div id="editor"><p class="empty" role="status">正在載入議會後台…</p></div>
+<script type="module" src="./admin.js?v=2"></script>
 </body></html>

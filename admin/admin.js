@@ -1,60 +1,120 @@
-import {icon,esc,asset,siteUrl,labels,palette,clean,isWeb,getContent,visibleData,renderPortal,popup,tell} from '../assets/common.js'
-import {resolveRepo,options,filePath,serialize,publish} from './github.js'
+import {icon,esc,asset,siteUrl,labels,palette,clean,isWeb,getContent,visibleData,renderPortal,popup,tell} from '../assets/common.js?v=2'
+import {googleClient,request} from './github.js?v=2'
 const root=document.getElementById('editor')
 const $=s=>root.querySelector(s)
-const key='ntut-sc-draft:'+siteUrl()
-let draft,base,live,tab='links',previous=[],saved=true,changedElsewhere=false
-let offline=location.protocol==='file:'
-const repo=offline?'':resolveRepo()
-const code=repo?'https://github.com/'+repo:''
-const clone=val=>JSON.parse(JSON.stringify(val))
-function remember(){
- try{localStorage.setItem(key,JSON.stringify({draft,base}));saved=true}catch{saved=false}
+const clone=structuredClone
+const roles={owner:'最高管理員',publisher:'發布者',editor:'編輯者'}
+const identity={nonce:crypto.randomUUID(),token:''}
+const call=(action,data)=>request(action,identity,data)
+const backup=()=>download('ntut-sc-draft.json',JSON.stringify(draft,null,2))
+let draft,live,account,version,tab='links',previous=[],busy=false,failure,seq=0
+let published=''
+const dirty=()=>$('#brand')?.dataset.dirty==='true'
+const stamp=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
+function login(){
+ root.innerHTML=`<main class="portal signin">
+  <div class="skyline" aria-hidden="true"><div class="clouds"></div><div class="school"></div><div class="city"></div><div class="grain"></div></div>
+  <section class="signin-card"><img class="badge" src="${asset('congress.jpg')}" alt="學生議會">
+  <p class="eyebrow">TAIPEI TECH STUDENT CONGRESS</p><h1>北科學生議會</h1>
+  <p class="sign-title">連結管理後台</p>
+  <div id="google"></div><p id="sign-status" role="status">正在載入 Google 登入…</p>
+  <details><summary>登入與資料使用說明</summary><p>僅限已授權的議會成員。以 Google 帳號驗證信箱與帳號識別碼，用於檢查權限。後台不會存取雲端硬碟或郵件。登出或關閉分頁即清除本頁的登入憑證。</p><p>網站只統計連結的每日點擊數。如需移除成員資料，請聯絡議會最高管理員。</p></details>
+  <a class="back-home" href="${esc(siteUrl())}">← 回到連結首頁</a></section>
+ </main>`
+ const msg=$('#sign-status'),box=$('#google')
+ const fail=()=>{msg.innerHTML='Google 登入元件無法載入。<br>請用 Chrome 或 Safari 開啟。 <button class="bare">重試</button>';msg.querySelector('button').onclick=()=>location.reload()}
+ const script=document.createElement('script')
+ script.onload=()=>{
+  const g=window.google?.accounts?.id
+  if(!g)return fail()
+  g.initialize({client_id:googleClient,nonce:identity.nonce,auto_select:false,ux_mode:'popup',callback:async r=>{
+   if(!r.credential||box.inert)return
+   box.inert=true;msg.textContent='正在確認管理權限…';identity.token=r.credential
+   try{
+    const out=await call('open')
+    draft=clean(out.draft);live=clean(out.live);version=out.version;account=out;published=stamp(out.published)
+    draw()
+   }catch(e){identity.token='';box.inert=false;msg.textContent=e.message}
+  }})
+  msg.textContent='請使用議會已授權的 Google 帳號'
+  g.renderButton(box,{theme:'outline',size:'large',shape:'pill',locale:'zh_TW',text:'signin_with',width:Math.min(284,box.clientWidth)})
+ }
+ script.onerror=fail;script.src='https://accounts.google.com/gsi/client?hl=zh_TW';document.head.append(script)
+}
+function unsaved(){
+ return busy||!!failure||dirty()
+}
+window.addEventListener('beforeunload',e=>{if(unsaved()){e.preventDefault();e.returnValue=true}})
+function exit(){
+ if(unsaved()&&!confirm('尚有未儲存的變更。確定要離開嗎？'))return
+ identity.token='';busy=false;failure=null;root.replaceChildren();window.google?.accounts?.id.disableAutoSelect();location.reload()
 }
 function update(data,message){
+ if(busy||failure)return false
  try{
   const next=clean(data)
   previous.push(draft);if(previous.length>16)previous.shift()
-  draft=next;remember();draw()
-  if(message)tell(message)
-  return true
+  draft=next;sync('save',message);return true
  }catch(err){tell(err.message);return false}
+}
+async function sync(action,message){
+ if(busy)return
+ busy=true;failure=null;draw()
+ try{
+  const out=await call(action,{version,doc:action==='save'?draft:undefined})
+  version=out.version;published=stamp(out.published)
+  if(action==='publish')live=visibleData(draft)
+  if(message)tell(message)
+ }catch(error){failure={action,error}}
+ finally{busy=false;draw()}
 }
 function button(action,ico,title,disabled=false){
  return `<button type="button" class="ib" data-do="${action}" title="${esc(title)}" aria-label="${esc(title)}" ${disabled?'disabled':''}>${icon(ico,18)}</button>`
 }
+
 function status(){
- const count=visibleData(draft).links.length
- return [count+' 筆顯示', (draft.links.length-count)+' 筆隱藏', !saved?'草稿無法存入瀏覽器':serialize(draft)===serialize(base)?'與發布內容相同':'草稿已儲存在此瀏覽器'].join(' · ')
+ const n=visibleData(draft).links.length
+ const state=busy?'正在同步…':failure?'尚未同步':JSON.stringify(visibleData(draft))===JSON.stringify(live)?'已同步，與首頁相同':'已存入雲端，尚未發布'
+ return n+' 筆顯示 · '+(draft.links.length-n)+' 筆隱藏 · '+state
 }
 function draw(){
+ const turn=++seq,owner=account.role==='owner',canPublish=account.role!=='editor'
+ const sections=[['links','link','連結'],['brand','palette','外觀'],['stats','report','統計'],...(owner?[['team','people','成員']]:[]),['backup','folder','備份']]
  root.innerHTML=`<header class="top"><div class="bar">
-  <a class="homebrand" href="${esc(siteUrl())}"><img alt="" src="${esc(draft.logo||asset('congress.jpg'))}"><b>${esc(draft.name)}</b></a>
-  <div class="actions"><a class="bare viewpage" href="${esc(siteUrl())}" target="_blank" rel="noopener">查看首頁</a><button class="sub phone-btn" id="phone">${icon('smartphone',17)} 預覽</button><button class="solid" id="publish">${icon('cloud',18)} 發布</button></div>
+ <a class="homebrand" href="${esc(siteUrl())}"><img alt="" src="${esc(draft.logo||asset('congress.jpg'))}"><b>${esc(draft.name)}</b></a>
+ <div class="actions"><a class="bare viewpage" href="${esc(siteUrl())}" target="_blank" rel="noopener">查看首頁</a><button class="sub phone-btn" id="phone">${icon('smartphone',17)} 預覽</button>
+ ${canPublish?'<button class="solid" id="publish" '+(busy||failure?'disabled':'')+'>'+icon('cloud',18)+' 發布</button>':''}</div>
  </div></header>
  <div class="desk"><main class="workspace">
-  <div class="intro"><div><h1>網站管理</h1><p role="status">${status()}</p></div><button class="sub" id="undo" ${previous.length?'':'disabled'}>${icon('undo',17)} 復原</button></div>
-  ${changedElsewhere?'<p class="warning">已有新版內容。請先備份草稿，再從「備份與還原」載入新版。</p>':''}
-  <nav class="sections">${[['links','link','管理連結'],['brand','palette','首頁外觀'],['backup','folder','備份與還原']].map(([k,i,t])=>`<button aria-pressed="${tab===k}" data-tab="${k}">${icon(i,17)}${t}</button>`).join('')}</nav>
-  <div id="panel"></div>
-  <p class="footnote">在這裡修改只會更新本機草稿。網站會在 GitHub 接受發布後更新。</p>
- </main>
- <aside id="look"><div class="phone-head"><b>手機預覽</b><button id="closePhone" class="ib" aria-label="關閉手機預覽">${icon('x')}</button></div><div class="device"><div id="preview"></div></div></aside>
- </div>`
- $('#undo').onclick=()=>{if(previous.length){draft=previous.pop();remember();draw();tell('已復原上一個動作')}}
- $('#publish').onclick=()=>{
-  if(tab==='brand'&&$('#brand')?.dataset.dirty==='true'){
-   $('#brand').requestSubmit()
-   if($('#brand')?.dataset.dirty==='true')return
-  }
-  publishDialog()
+ <div class="account"><span>${esc(account.email)} · ${roles[account.role]}</span><button id="exit" ${busy?'disabled':''}>登出</button></div>
+ <div class="intro"><div><h1>網站管理</h1><p role="status">${status()}</p></div><button class="sub" id="undo" ${previous.length&&!busy&&!failure&&!dirty()?'':'disabled'}>${icon('undo',17)} 復原</button></div>
+ ${failure?`<section class="warning" role="alert">${esc(failure.error.message)}<div class="actions">
+ <button class="sub" id="export">匯出草稿</button><button class="sub" id="again">重新載入</button>${!['conflict','denied','login'].includes(failure.error.code)?'<button class="solid" id="retry">重試</button>':''}</div></section>`:''}
+ <nav class="sections" aria-label="後台功能">${sections.map(([k,i,t])=>`<button aria-pressed="${tab===k}" data-tab="${k}" ${busy||failure?'disabled':''}>${icon(i,17)}${t}</button>`).join('')}</nav>
+ <div id="panel" ${busy||failure?'inert':''}></div>
+ <p class="footnote">上次發布於 ${published}（臺北時間）<br>草稿由議會成員共用。${canPublish?'確認預覽後，點選「發布」即可更新首頁。':'請交由發布者或最高管理員發布。'}</p></main>
+ <aside id="look"><div class="phone-head"><b>手機預覽</b><button id="closePhone" class="ib" aria-label="關閉手機預覽">${icon('x')}</button></div><div class="device"><div id="preview"></div></div></aside></div>`
+ $('#exit').onclick=exit
+ if(failure){
+  $('#export').onclick=backup;$('#again').onclick=exit
+  if($('#retry'))$('#retry').onclick=()=>sync(failure.action,'同步完成')
+ }
+ $('#undo').onclick=()=>{if(previous.length&&!dirty()){draft=previous.pop();sync('save','已復原上一個動作')}}
+ if(canPublish)$('#publish').onclick=()=>{
+  if(dirty()){$('#brand').requestSubmit();return}
+  const n=visibleData(draft).links.length
+  confirmBox('發布首頁？','將公開 '+n+' 筆連結，'+(draft.links.length-n)+' 筆隱藏項目會留在雲端草稿。'+(!n?'首頁將清空。':''),'確認發布',()=>sync('publish','已發布，重新整理首頁即可查看'))
  }
  $('#phone').onclick=()=>{$('#look').classList.add('viewing');$('#closePhone').focus()}
  $('#closePhone').onclick=()=>{$('#look').classList.remove('viewing');$('#phone').focus()}
- root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;draw()})
+ root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+  if(dirty()&&!confirm('外觀尚未儲存，要放棄這次修改嗎？'))return
+  tab=b.dataset.tab;draw()
+ })
  if(tab==='links')linksPanel()
  if(tab==='brand')brandPanel()
  if(tab==='backup')backupPanel()
+ if(['stats','team'].includes(tab)&&!busy&&!failure)loadPanel(tab,turn)
  renderPortal($('#preview'),draft,true)
 }
 function linksPanel(){
@@ -99,7 +159,7 @@ function edit(i){
    if(!isWeb(f.url.trim()))throw Error('請輸入完整的 https:// 或 http:// 網址。')
    const item={id:l.id||crypto.randomUUID(),title:f.title,url:f.url,desc:f.desc,category:f.category,icon:f.ico,visible:!!f.visible}
    if(i<0)next.links.push(item);else next.links[i]=item
-   clean(next);el.close();update(next,'連結已儲存為草稿')
+   clean(next);el.close();update(next,'連結已加入草稿')
   }catch(err){el.querySelector('.error').textContent=err.message}
  }
 }
@@ -136,9 +196,9 @@ function brandPanel(){
   }catch{tell('讀取圖片失敗，請換一張再試。')}
  }
  function values(){return {...draft,...Object.fromEntries(new FormData($('#brand'))),logo}}
- function preview(){try{$('#brand').dataset.dirty='true';renderPortal($('#preview'),clean(values()),true);$('#brand .error').textContent=''}catch(e){$('#brand .error').textContent=e.message}}
+ function preview(){try{$('#brand').dataset.dirty='true';$('#undo').disabled=true;if($('#publish'))$('#publish').disabled=true;renderPortal($('#preview'),clean(values()),true);$('#brand .error').textContent=''}catch(e){$('#brand .error').textContent=e.message}}
  $('#brand').oninput=preview
- $('#brand').onsubmit=e=>{e.preventDefault();update(values(),'外觀已儲存為草稿')}
+ $('#brand').onsubmit=e=>{e.preventDefault();update(values(),'外觀已加入草稿')}
 }
 function download(name,value){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([value],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200)
@@ -146,7 +206,7 @@ function download(name,value){
 function backupPanel(){
  $('#panel').innerHTML=`<section class="panel"><h2>草稿備份</h2><p>備份包含隱藏的連結。換裝置或交接前，請下載一份保留。</p>
  <div class="actions"><button class="sub" id="download">${icon('download',17)} 匯出草稿</button><button class="sub" id="restore">${icon('upload',17)} 匯入檔案</button><input type="file" hidden id="back" accept=".json,application/json"></div>
- <hr><h2>載入已發布的版本</h2><p>使用目前網站的資料取代本機草稿，未發布及隱藏的連結將從此草稿移除。</p>
+ <hr><h2>載入已發布的版本</h2><p>使用目前網站的資料取代雲端草稿，未發布及隱藏的連結將從此草稿移除。</p>
  <button class="sub" id="reset">重新載入首頁內容</button></section>`
  $('#download').onclick=()=>download('ntut-sc-draft.json',JSON.stringify(draft,null,2))
  $('#restore').onclick=()=>$('#back').click()
@@ -160,55 +220,64 @@ function backupPanel(){
   e.target.value=''
  }
  $('#reset').onclick=()=>confirmBox('重新載入首頁內容？','未發布的修改與隱藏項目會從草稿移除，建議先匯出。','重新載入',async()=>{
-  try{live=await getContent();base=live;changedElsewhere=false;update(clone(live),'已載入網站內容')}catch{tell('無法載入網站內容，已保留原草稿。')}
+  try{live=await getContent();update(clone(live),'已載入網站內容')}catch{tell('無法載入網站內容，已保留原草稿。')}
  })
 }
-function publishDialog(){
- const doc=visibleData(draft),skip=draft.links.length-doc.links.length
- const el=popup(`<h2 id="dialogtitle">發布首頁</h2>
- <p>將發布 ${doc.links.length} 筆連結。${skip?'另有 '+skip+' 筆隱藏連結只保留在本機草稿。':''}</p>
- ${!doc.links.length?'<p class="warning">發布後首頁將沒有任何連結。</p>':''}
- ${repo?`<p class="repo">${esc(repo)} · ${esc(options.branch)}</p>
- <form class="fields" autocomplete="off"><label class="field">GitHub 細粒度存取權杖<input type="password" name="token" autocomplete="off" placeholder="github_pat_…" required></label>
- <p class="note">僅開放此專案的 Contents 讀寫權限。權杖直接送往 GitHub，本頁不會儲存。<a href="https://github.com/settings/personal-access-tokens/new" rel="noopener noreferrer" target="_blank">建立權杖</a></p>
- <p class="error" role="alert"></p><button class="solid">${icon('cloud',18)} 確認發布至 GitHub</button></form>
- <hr><details><summary>使用 GitHub 網頁提交</summary><p>下載檔案後，在 GitHub 將它上傳至 <b>${esc(options.folder)}data</b> 資料夾取代原檔，並按 Commit changes。</p>
- <a class="bare" href="${code}/upload/${encodeURIComponent(options.branch)}/${esc(options.folder)}data" target="_blank" rel="noopener noreferrer">開啟上傳頁面</a></details>`:
- '<p class="note">目前為本機預覽。下載發布檔後，可將它放進 GitHub 專案的 data 資料夾，取代原本的 links.json。從 GitHub Pages 開啟後台可直接發布。</p>'}
- <button class="sub file-btn">${icon('download',17)} 下載發布檔 links.json</button>`,'publishing')
- el.querySelector('.file-btn').onclick=()=>download('links.json',serialize(draft))
- const form=el.querySelector('form')
- if(!form)return
- form.onsubmit=async e=>{
-  e.preventDefault()
-  const btn=form.querySelector('button'),field=form.elements.namedItem('token'),error=form.querySelector('.error')
-  if(!field.value.trim().startsWith('github_pat_')){error.textContent='請使用限定單一專案的 GitHub 細粒度權杖。';return}
-  btn.disabled=true;btn.textContent='正在確認版本…';error.textContent=''
-  const snapshot=clone(draft)
-  let token=field.value.trim();field.value=''
-  try{
-   const res=await publish(repo,token,base,snapshot)
-   base=live=doc;previous=[];changedElsewhere=false;remember();draw()
-   el.innerHTML=`<h2 id="dialogtitle">${res.same?'GitHub 已是相同版本':'已提交至 GitHub'}</h2>
-    <p>GitHub Pages 完成部署後，首頁會顯示新內容。</p><div class="form-actions"><a class="sub" href="${code}/commits/${encodeURIComponent(options.branch)}" target="_blank" rel="noopener noreferrer">查看提交紀錄</a><button class="solid">完成</button></div>`
-   el.querySelector('button').onclick=()=>el.close()
-  }catch(err){error.textContent=err instanceof TypeError||err.name==='TimeoutError'?'連線中斷。請先到 GitHub 確認提交紀錄，再決定是否重試。':err.message}
-  finally{token='';btn.disabled=false;btn.textContent='確認發布至 GitHub'}
+
+async function loadPanel(which,turn){
+ const p=$('#panel')
+ p.innerHTML='<p class="empty">讀取中…</p>'
+ try{
+  const result=await call(which)
+  if(turn!==seq)return
+  if(which==='stats')statsPanel(result)
+  else teamPanel(result.members)
+ }catch(e){
+  p.innerHTML=`<p class="warning">${esc(e.message)}</p><button class="sub">重新讀取</button>`
+  p.querySelector('button').onclick=draw
  }
 }
-async function init(){
- try{
-  live=await getContent();draft=clone(live);base=live
-  try{
-   const cache=JSON.parse(localStorage.getItem(key))
-   if(cache){
-    const old=clean(cache.draft),origin=clean(cache.base)
-    if(serialize(old)===serialize(live)||serialize(live)===serialize(origin)){draft=old}
-    else if(serialize(old)!==serialize(origin)||old.links.some(l=>!l.visible)){draft=old;base=origin;changedElsewhere=true}
-   }
-  }catch{}
-  draw()
- }catch(error){root.innerHTML='<div class="empty">無法載入首頁資料。<br><button class="sub">再試一次</button></div>';root.querySelector('button').onclick=init}
+function statsPanel({counts,date}){
+ const records=new Map([...live.links,...draft.links].map(l=>[l.id,l.title]))
+ const rows=[...records].map(([id,title])=>[title,Object.hasOwn(counts,id)?counts[id]:[0,0,0,0]])
+ rows.sort((a,b)=>b[1][2]-a[1][2])
+ const row=([name,ns])=>`<tr><th scope="row">${esc(name)}</th>${ns.map(n=>'<td>'+Number(n).toLocaleString('zh-TW')+'</td>').join('')}</tr>`
+ const sum=[0,1,2,3].map(i=>rows.reduce((n,x)=>n+x[1][i],0))
+ $('#panel').innerHTML=`<section class="panel"><div class="addrow"><h2>點擊次數</h2><button class="sub" id="refresh">更新</button></div>
+ <p>截至 ${esc(date)}，依臺北時間統計。只計算首頁連結的點擊，包含重複點擊。</p>
+ <div class="scroll-table"><table><thead><tr><th>連結</th><th>今日</th><th>7 天</th><th>30 天</th><th>累計</th></tr></thead>
+ <tbody>${rows.map(row).join('')}</tbody><tfoot>${row(['合計',sum])}</tfoot></table></div></section>`
+ $('#refresh').onclick=draw
+}
+function teamPanel(members){
+ const opts=role=>Object.entries(roles).reverse().map(([k,v])=>`<option value="${k}" ${k===role?'selected':''}>${v}</option>`).join('')
+ $('#panel').innerHTML=`<section class="panel"><h2>成員權限</h2>
+ <p>編輯者可改草稿、看統計。發布者也能更新首頁。最高管理員可增減成員、調整權限。</p>
+ <form id="invite" class="fields">${field('Google 帳號','email','',254,'required type="email" autocomplete="off" placeholder="輸入完整信箱"')}
+ <div class="actions"><select aria-label="新增成員權限" name="role">${opts('editor')}</select><button class="solid">新增成員</button></div></form>
+ <p>新增後請自行將後台網址交給對方，系統不會寄信。首次登入會綁定 Google 帳號。</p><hr>
+ ${members.map((m,i)=>`<div class="member"><span>${esc(m.email)}<small>${m.active?'已綁定':'等待首次登入'}</small></span>
+ ${account.email===m.email?'<b>本人 · 最高管理員</b>':`<div class="actions"><select data-role="${i}" aria-label="調整 ${esc(m.email)} 的權限">${opts(m.role)}</select><button data-remove="${i}" class="bare">移除</button></div>`}</div>`).join('')}</section>`
+ const change=(email,role)=>{
+  const label=role?roles[role]:'移除'
+  confirmBox(role?'確認授予權限？':'移除成員？',email+' · '+label+(role==='owner'?'。對方將能管理所有成員，包含你。':''),'確認',async()=>{
+   const el=$('#panel');el.inert=true
+   try{
+    const result=await call(role?'setRole':'remove',{email,role})
+    if(el.isConnected)teamPanel(result.members)
+    tell('成員權限已更新')
+   }catch(e){tell(e.message)}finally{el.inert=false}
+  })
+ }
+ $('#invite').onsubmit=e=>{
+  e.preventDefault();const f=new FormData(e.target),email=f.get('email').trim().toLowerCase()
+  if(members.some(m=>m.email===email))return tell('已在成員名單中，可直接修改權限')
+  change(email,f.get('role'))
+ }
+ root.querySelectorAll('[data-role]').forEach(s=>s.onchange=()=>{
+  const m=members[s.dataset.role],role=s.value;s.value=m.role;change(m.email,role)
+ })
+ root.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>change(members[b.dataset.remove].email))
 }
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))$('#look')?.classList.remove('viewing')})
-init()
+login()
