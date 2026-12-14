@@ -135,6 +135,8 @@ declare
  starts date;
  ends date;
  removing_anchor boolean;
+ item jsonb;
+ added int:=0;
 begin
  if a='live' then
    return (select live from public.sc_site where id=1);
@@ -175,8 +177,31 @@ begin
       coalesce(sum(clicks) filter(where day>=today-29),0) d30,sum(clicks) total
      from public.sc_counts group by id) q;
    return jsonb_build_object('date',today,'counts',coalesce(items,'{}'::jsonb));
- elsif scope='owner' and a in ('team','setRole','remove') then
-   if a<>'team' then
+ elsif scope='owner' and a in ('team','setRole','remove','bulkAdd') then
+   if a='bulkAdd' then
+     if jsonb_typeof(req->'members') is distinct from 'array' then return '{"error":"invalid"}'; end if;
+     if jsonb_array_length(req->'members') not between 1 and 150 then return '{"error":"invalid"}'; end if;
+     for item in select value from jsonb_array_elements(req->'members') loop
+       if jsonb_typeof(item) is distinct from 'object'
+          or coalesce(item->>'email','') !~ '^[^@[:space:],;<>]+@[^@[:space:],;<>]+[.][^@[:space:],;<>]+$'
+          or length(item->>'email')>254
+          or coalesce(item->>'role','') not in ('owner','publisher','editor')
+          or (item->>'start_on' is not null and item->>'start_on' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          or (item->>'end_on' is not null and item->>'end_on' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+       then return '{"error":"invalid"}'; end if;
+       begin
+         starts:=(item->>'start_on')::date; ends:=(item->>'end_on')::date;
+       exception when invalid_datetime_format or datetime_field_overflow then return '{"error":"invalid"}';
+       end;
+       if starts is not null and ends is not null and starts>ends then return '{"error":"invalid"}'; end if;
+     end loop;
+     if (select count(distinct lower(trim(value->>'email'))) from jsonb_array_elements(req->'members'))<>jsonb_array_length(req->'members') then return '{"error":"invalid"}'; end if;
+     insert into public.sc_members(email,role,start_on,end_on)
+       select lower(trim(value->>'email')),value->>'role',(value->>'start_on')::date,(value->>'end_on')::date
+       from jsonb_array_elements(req->'members')
+       on conflict(email) do nothing;
+     get diagnostics added=row_count;
+   elsif a<>'team' then
      if target is null or target=actor or length(target)>254 or target !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$'
        then return '{"error":"invalid"}'; end if;
      if a='setRole' and req->>'role' in ('owner','publisher','editor') then
@@ -209,7 +234,7 @@ begin
    end if;
    select jsonb_agg(jsonb_build_object('email',email,'role',role,'active',subject is not null, 'start_on',start_on, 'end_on',end_on, 'term',case when end_on<today then 'expired' when start_on>today then 'scheduled' else 'active' end)
      order by email) into items from public.sc_members;
-   return jsonb_build_object('members',items);
+   return jsonb_build_object('members',items,'added',added,'skipped',case when a='bulkAdd' then jsonb_array_length(req->'members')-added else 0 end);
  end if;
  return '{"error":"denied"}';
 end;

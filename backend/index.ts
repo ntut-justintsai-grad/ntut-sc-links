@@ -53,7 +53,7 @@ Deno.serve(async http=>{
    if(typeof input.id!=='string'||!/^[a-zA-Z0-9_-]{1,60}$/.test(input.id))return fail('invalid',400)
    req={action,id:input.id}
   }else{
-   if(!['open','save','publish','stats','team','setRole','remove'].includes(action))return fail('invalid',400)
+   if(!['open','save','publish','stats','team','setRole','remove','bulkAdd'].includes(action))return fail('invalid',400)
    if(typeof input.token!=='string'||input.token.length>8192)return fail('login',401)
    try{
     const {payload:p}=await jwtVerify(input.token,keys,{
@@ -72,6 +72,10 @@ Deno.serve(async http=>{
     if(action==='save'){
      try{req.doc=clean(input.doc)}catch{return fail('invalid',400)}
     }
+   }
+   if(action==='bulkAdd'){
+    if(!Array.isArray(input.members)||input.members.length<1||input.members.length>150)return fail('invalid',400)
+    req.members=input.members.map(item=>({email:item?.email,role:item?.role,start_on:item?.start_on??null,end_on:item?.end_on??null}))
    }
    if(action==='remove'||action==='setRole'){
     if(typeof input.email!=='string')return fail('invalid',400)
