@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {clean,visibleData,isWeb,esc,renderPortal} from '../assets/common.js'
 import {request} from '../admin/github.js'
+import {parseRoster} from '../admin/import.js'
 
 const current=clean(JSON.parse(await readFile(new URL('../data/links.json',import.meta.url),'utf8')))
 globalThis.location={hostname:'example.github.io',pathname:'/congress/admin/'}
@@ -61,4 +62,33 @@ test('首頁不渲染已隱藏的連結，分類可切換',()=>{
  assert(!list.innerHTML.includes('學生會費月報表'))
  buttons[0].onclick()
  assert(list.innerHTML.includes('學生會費月報表'))
+})
+
+test('匯入完整會別名冊僅擷取議會有效信箱、自動去除兼任重複',()=>{
+ const roster=[
+ ['職稱','','班級','姓名','電話','電子信箱','生日'],
+ ['會本部','','會本部','','','',''],
+ ['會長','','測試班','範例','0900000000','exec@example.com','2000-01-01'],
+ ['學生議會','','學生議會','','','',''],
+ ['議長','','測試班','範例','0900000000','Council@example.com','2000-01-01'],
+ ['秘書處','秘書長','','範例','','staff@example.com',''],
+ ['財務委員會','主委','','範例','','council@example.com',''],
+ ['秘書處','實習秘書','','','','',''],
+ ['學權委員會','主委','','','','not@',''],
+ ['學生評議會','','學生評議會','','','',''],
+ ['評議長','','測試班','範例','','review@example.com','']
+ ].map(r=>r.join('\t')).join('\n')
+ const r=parseRoster(roster)
+ assert.deepEqual(r.emails,['council@example.com','staff@example.com'])
+ assert.equal(r.duplicates,1)
+ assert.equal(r.excluded,2)
+ assert.equal(r.invalid,1)
+ assert.equal(parseRoster(roster,false).emails.length,4)
+ assert(!JSON.stringify(r).includes('0900000000'))
+})
+test('支援 CSV 引號、信箱清單與欄位指定，忽略其他欄中的信箱',()=>{
+ const r=parseRoster('姓名,電子信箱,其他\r\n"王,同學",a@example.com,b@example.com\r\n')
+ assert.deepEqual(r.emails,['a@example.com'])
+ assert.deepEqual(parseRoster(' A@EXAMPLE.COM\n b@example.com\na@example.com').emails,['a@example.com','b@example.com'])
+ assert.throws(()=>parseRoster('"無結尾'))
 })
