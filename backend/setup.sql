@@ -3,6 +3,8 @@ begin;
 create table public.sc_members (
  email text primary key check (email=lower(trim(email))),
  subject text unique,
+ start_on date,
+ end_on date,
  role text not null check(role in ('owner','publisher','editor'))
 );
 create table public.sc_site (
@@ -130,6 +132,9 @@ declare
  s public.sc_site;
  today date:=(now() at time zone 'Asia/Taipei')::date;
  items jsonb;
+ starts date;
+ ends date;
+ removing_anchor boolean;
 begin
  if a='live' then
    return (select live from public.sc_site where id=1);
@@ -144,7 +149,8 @@ begin
  -- Order member writes and publication consistently, including concurrent revocations.
  select * into strict s from public.sc_site where id=1 for update;
  select role into scope from public.sc_members
- where email=actor and (subject is null or subject=google_id) for update;
+ where email=actor and (subject is null or subject=google_id)
+   and (start_on is null or start_on<=today) and (end_on is null or end_on>=today) for update;
  if scope is null then return '{"error":"denied"}'; end if;
  update public.sc_members set subject=google_id where email=actor and subject is null;
  if a='open' then
@@ -173,14 +179,35 @@ begin
    if a<>'team' then
      if target is null or target=actor or length(target)>254 or target !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$'
        then return '{"error":"invalid"}'; end if;
+     if a='setRole' and req->>'role' in ('owner','publisher','editor') then
+       select start_on,end_on into starts,ends from public.sc_members where email=target;
+       begin
+         if req ? 'start_on' then
+           if req->>'start_on' is not null and req->>'start_on' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then return '{"error":"invalid"}'; end if;
+           starts:=(req->>'start_on')::date;
+         end if;
+         if req ? 'end_on' then
+           if req->>'end_on' is not null and req->>'end_on' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then return '{"error":"invalid"}'; end if;
+           ends:=(req->>'end_on')::date;
+         end if;
+       exception when invalid_datetime_format or datetime_field_overflow then return '{"error":"invalid"}';
+       end;
+       if starts is not null and ends is not null and starts>ends then return '{"error":"invalid"}'; end if;
+     elsif a<>'remove' then return '{"error":"invalid"}';
+     end if;
+     select exists(select from public.sc_members where email=target and role='owner' and start_on is null and end_on is null) into removing_anchor;
+     if removing_anchor and (a='remove' or req->>'role'<>'owner' or starts is not null or ends is not null)
+       and not exists(select from public.sc_members where email<>target and role='owner' and start_on is null and end_on is null and subject is not null)
+       then return '{"error":"last_owner"}';
+     end if;
      if a='remove' then
        delete from public.sc_members where email=target;
      elsif req->>'role' in ('owner','publisher','editor') then
-       insert into public.sc_members(email,role) values(target,req->>'role')
-        on conflict(email) do update set role=excluded.role;
+       insert into public.sc_members(email,role,start_on,end_on) values(target,req->>'role',starts,ends)
+        on conflict(email) do update set role=excluded.role,start_on=excluded.start_on,end_on=excluded.end_on;
      else return '{"error":"invalid"}'; end if;
    end if;
-   select jsonb_agg(jsonb_build_object('email',email,'role',role,'active',subject is not null)
+   select jsonb_agg(jsonb_build_object('email',email,'role',role,'active',subject is not null, 'start_on',start_on, 'end_on',end_on, 'term',case when end_on<today then 'expired' when start_on>today then 'scheduled' else 'active' end)
      order by email) into items from public.sc_members;
    return jsonb_build_object('members',items);
  end if;

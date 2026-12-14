@@ -76,7 +76,15 @@ Deno.serve(async http=>{
    if(action==='remove'||action==='setRole'){
     if(typeof input.email!=='string')return fail('invalid',400)
     req.email=input.email
-    if(action==='setRole')req.role=input.role
+    if(action==='setRole'){
+     req.role=input.role
+     for(const k of ['start_on','end_on']){
+      if(Object.hasOwn(input,k)){
+       if(input[k]!==null&&(typeof input[k]!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(input[k])))return fail('invalid',400)
+       req[k]=input[k]
+      }
+     }
+    }
    }
   }
  }else return fail('invalid',405)
