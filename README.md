@@ -23,6 +23,8 @@
 
 首次驗證後會綁定該帳號的 Google 識別碼。本人無法移除或降級自己。系統保護最後一位永久最高管理員，移除或設定任期前必須另有已完成首次登入的永久最高管理員。建議議會公務帳號保持永久權限，個別幹部設定任期。交接時先讓接任者登入確認，再由接任者移除上一屆的權限。僅使用可確認持有權的 Google 帳號，信箱重新配發時請重新核對。登入憑證只保留在頁面記憶體中，完成後請登出。連線失敗或登入逾時時可先匯出已載入的草稿。
 
+批次匯入：成員分頁選「批次匯入人事名單」，從試算表複製含電子信箱標題的儲存格，或上傳 CSV UTF-8/TSV。若辨識到學生自治會各會別，預設只擷取「學生議會」區段。預覽時自動去重並跳過現有帳號，可逐一勾選、調整角色、設定共同任期後確認。每批最多 150 位新帳號；已存在的成員保留權限與任期。只有授權必要的信箱、角色和日期會傳給伺服器；不儲存電話、學號、生日等資料。匯入的人員須使用其可登入且已驗證的 Google 主信箱。
+
 ## 技術維護
 
 - GitHub Pages 使用 main 分支根目錄。網站不需打包。使用 Node.js 22 以上執行 `node --test tests/directory.test.mjs`。
@@ -30,6 +32,7 @@
 - `data/links.json` 是初始的公開資料快照。網站讀取雲端已發布內容。修改資料格式時，請同步更新 `assets/common.js` 與 `backend/index.ts`，再重新部署函式。
 - `backend/setup.sql` 只在全新資料庫初始化一次。請勿在使用中的資料庫重跑。初次設定時，在私人 SQL 編輯器執行 `insert into public.sc_members(email,role) values ('owner@example.org','owner');`，先替換為真正的小寫信箱。不要把名單或憑證寫進此儲存庫。
 - 既有 v2 專案升級任期功能時使用 `backend/member-terms.sql`，再部署新版 `backend/index.ts` 與後台。此遷移保留原有成員及網站資料，既有成員的日期預設無限制。資料庫每次管理操作會查驗授權與任期。
+- v3 任期後台升級批次匯入時，使用 `backend/bulk-import.sql`，再部署對應的 Edge Function 與前端。只有最高管理員可使用批次匯入，所有欄位均經後端驗證，批次以單一交易新增，既有信箱不會被覆寫。新建資料庫使用最新版 setup.sql。
 - 以 `backend/index.ts` 部署 Supabase Edge Function `council`。此函式自行核對 Google 簽章、發行者、用戶端、期限、nonce、信箱及帳號識別碼。只為此函式關閉舊版 Supabase JWT 檢查。三張資料表均啟用 RLS，訪客和一般客戶端不能直接讀寫。Supabase 金鑰只在伺服器端讀取。
 - Google 公開用戶端 ID 位於 `admin/github.js`、`backend/index.ts`。換網域時，請同步更新 Google Auth Platform 的 JavaScript 來源與函式的來源清單，部署並驗證後再移除停用的舊來源。更換 Supabase 專案時，請同步調整 `assets/common.js` 與兩份 HTML 的 CSP。
 - GitHub、Google Cloud、Supabase 的擁有權與網站「最高管理員」分開管理。交接時請分別確認這些平台的管理權限、聯絡信箱與備份。
