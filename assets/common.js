@@ -39,8 +39,9 @@ export function visibleData(d){
  doc.links=doc.links.filter(l=>l.visible)
  return doc
 }
+export const endpoint='https://slwoznvcagrezubuwggj.supabase.co/functions/v1/council'
 export async function getContent(){
- const r=await fetch(asset('../data/links.json'),{cache:'no-store'})
+ const r=await fetch(endpoint,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(14000)})
  if(!r.ok)throw Error('暫時無法讀取連結。')
  return clean(await r.json())
 }
@@ -103,7 +104,7 @@ export function renderPortal(root,data,preview=false){
  function filter(idx=0){
   const items=idx?links.filter(l=>l.category===categories[idx-1]):links
   list.innerHTML=items.map((l,i)=>`<article class="tile color-${categories.indexOf(l.category)%3}">
-   <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" class="destination">
+   <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" class="destination" data-id="${esc(l.id)}">
    <span class="emblem">${icon(l.icon,25)}</span>
    <span class="details"><strong>${esc(l.title)}</strong>${l.desc?`<small>${esc(l.desc)}</small>`:''}</span></a>
    <button class="ib more" data-share="${i}" title="分享連結" aria-label="分享「${esc(l.title)}」">${icon('more',22)}</button>

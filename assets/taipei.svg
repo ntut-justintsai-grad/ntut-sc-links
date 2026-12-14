@@ -1,43 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 580 730">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 665">
+<title>國立臺北科技大學正門</title>
 <defs>
- <pattern id="grid" width="8" height="7" patternUnits="userSpaceOnUse"><rect x="1" width="5" height="4" fill="#faf8e9" opacity=".5"/></pattern>
- <pattern id="lines" width="6" height="7" patternUnits="userSpaceOnUse"><rect width="3.5" height="8" fill="#6994a3" opacity=".5"/></pattern>
- <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="1" height="6" fill="#427488" opacity=".42"/></pattern>
- <g id="tier">
-  <path fill="#6695a4" d="M-24 0H24L19 31H-19Z"/>
-  <path fill="#a7c7ca" d="M-24 0H4L3 31H-19Z"/>
-  <path fill="url(#lines)" d="M-24 0H22L18 31H-18Z"/>
-  <path stroke="#e4efe8" stroke-width=".9" d="M-23 5H23M-22 11H22M-21 17H21M-20 23H20"/>
-  <path fill="#507f92" d="M-25 -2H25L24 2H-24Z"/>
-  <path fill="#edf3e9" d="M-25 -2H4V1H-24Z"/>
-  <path fill="#537f8e" d="M-24 -6l6 6h-6ZM24 -6l-6 6h6Z"/>
- </g>
- <g id="shrub"><path d="M-56 3c-15-21 8-34 17-32 1-14 14-24 29-15 0-14 16-23 26-10 16-9 32 3 30 15 24-1 25 25 17 28 19 15 7 32-4 34H-54Z"/></g>
- <g id="branch"><path d="M0 0Q-13 -85 -30 -125M-8 -48L10 -111M-12 -76L-52 -107M-19 -96L-12 -129" stroke="currentColor" fill="none" stroke-width="4"/><use href="#shrub" x="-15" y="-128" fill="currentColor"/></g>
-</defs>
-<circle cx="403" cy="196" r="91" fill="#efb1a0" opacity=".82"/>
-<path fill="#f7eddb" opacity=".65" d="M200 225l227-6q18-25 41-18 30-20 56-7l56-20v71H340Z"/>
-<path fill="#b9d2d2" d="M0 485L107 416 149 426 221 393 252 395 298 373 320 380 376 354 399 367 456 329 472 333 529 278 555 288 580 267V730H0Z"/>
-<path fill="#a8c8cd" d="M0 513l177-51 38 6 133-58 45 9 60-37 25 5 72-50 30-12v405H0Z"/>
-<path fill="#87afb9" d="M0 580l48-45h54v-49h29v23h33v-43h18v47h16v-67h34v26h16v-34h36v25h20v-39h29v22h29v-59h27v87h39v-61h40v-35h59v24h32v-42h21v370H0Z"/>
-<path fill="url(#grid)" d="M198 453h34v80h-34zm231-32h38v92h-38zm43-34h49v100h-49z"/>
-<g transform="translate(307 166)">
-<path d="M-2 -60H2V-8H-2Z" fill="#6d95a4"/><path d="M0 -78V-56" stroke="#59849a" stroke-width="1.5"/>
-<path d="M-8 -16H8V20H-8Z" fill="#88adb7"/>
-<path d="M-13 11H13V26H-13ZM-12 3H12V6H-12ZM-9-6H9V-4H-9Z" fill="#658da3"/>
-<use href="#tier" transform="translate(0 22)"/><use href="#tier" transform="translate(0 52)"/><use href="#tier" transform="translate(0 82)"/><use href="#tier" transform="translate(0 112)"/>
-<use href="#tier" transform="translate(0 142)"/><use href="#tier" transform="translate(0 172)"/><use href="#tier" transform="translate(0 202)"/><use href="#tier" transform="translate(0 232)"/>
-<path d="M-19 260H19L34 387H-34Z" fill="#628fa0"/><path d="M-19 260H3L4 387H-34Z" fill="#aacbd0"/>
-<path d="M-19 261H19L34 387H-34Z" fill="url(#grid)"/><circle cx="-9" cy="271" r="7" fill="#7ea4af" stroke="#e1e5cd" stroke-width="2"/>
+<g id="leaves">
+ <path fill="currentColor" d="M-86 20Q-99 6-82-7Q-80-24-67-25Q-69-40-54-39Q-50-57-38-53Q-26-70-13-61Q0-69 13-55Q33-61 41-42Q56-45 63-27Q83-27 78-10Q96-1 89 13Q96 28 80 43Q62 57 39 49Q31 64 9 54Q-2 65-25 50Q-45 56-51 47Q-80 54-78 37Q-96 35-86 20Z"/>
+ <path fill="#fff6d2" opacity=".27" d="M-86 20Q-99 6-82-7Q-80-24-67-25Q-69-40-54-39Q-50-57-38-53Q-26-70-13-61Q0-69 13-55Q33-61 41-42Q56-45 63-27Q27-44 10-18Q-22-35-37-9Q-63-10-86 20Z"/>
+ <path fill="none" stroke="#fff8db" stroke-width="4" opacity=".46" stroke-linecap="round" d="M-46-31l5-3m5 6 2-3m23-8 5 2M49 3l-5 4m11 0-3 3m-110 4 5-3"/>
 </g>
-<g fill="#769fad"><path d="M52 636V540h66v13h48V432h11v-8h38v139h28v-64h79v23h30V447h48v79h29v-33h25v-20h53v42h73v215H52Z"/>
-<path fill="url(#grid)" d="M171 439h37v149h-37ZM353 452h41v82h-41ZM247 506h67v83h-67ZM456 481h44v91h-44Z"/>
-<path fill="#a5c3c5" d="M166 432l39 1v3h-39zm22-8v-23h2v23zm165 25h44v4h-44z"/></g>
-<g fill="#6496a0"><use href="#shrub" x="448" y="551"/><use href="#shrub" x="140" y="603"/><use href="#shrub" x="366" y="581"/><use href="#shrub" x="269" y="612"/><use href="#shrub" x="70" y="620"/><path d="M0 655l580-137v212H0Z"/></g>
-<g fill="#477f8c"><use href="#shrub" x="540" y="401"/><use href="#shrub" x="509" y="457"/><use href="#shrub" x="553" y="506"/><use href="#shrub" x="439" y="567"/><use href="#shrub" x="363" y="622"/><use href="#shrub" x="289" y="663"/><use href="#shrub" x="197" y="682"/><path d="M45 725L580 490v240H0Z"/></g>
-<g fill="#39687b"><use href="#shrub" x="576" y="439"/><use href="#shrub" x="558" y="490"/><use href="#shrub" x="525" y="558"/><use href="#shrub" x="442" y="610"/><use href="#shrub" x="348" y="688"/><path d="M126 730L580 519v211Z"/></g>
-<path fill="url(#hatch)" d="M77 730l503-278v278Z"/>
-<g stroke="#305669" stroke-linecap="round" fill="none"><path d="M598 675Q556 552 554 436M562 549L489 468M544 529L531 491M517 500L477 484M549 511L579 470" stroke-width="6"/></g>
-<g fill="#80a6a3"><use href="#shrub" transform="translate(556 380) scale(.89 .8)"/><use href="#shrub" transform="translate(485 446) scale(.8 .7)"/></g>
-<g fill="#345f70"><use href="#shrub" x="570" y="638"/><use href="#shrub" x="470" y="699"/><use href="#shrub" x="403" y="720"/><path d="M329 730l251-95v95Z"/></g>
+<g id="tree">
+ <path fill="#607d7b" d="M-18 0L-7-159-46-239-5-187-9-280 6-211 74-277 9-184 14 0Z"/>
+ <use href="#leaves" transform="translate(-54 -247)" color="#759d91"/>
+ <use href="#leaves" transform="translate(37 -285) scale(1.16)" color="#86ad9a"/>
+ <use href="#leaves" transform="translate(-20 -330)" color="#a7bf98"/>
+ <use href="#leaves" transform="translate(76 -228) scale(.73)" color="#628e88"/>
+ <path stroke="#486c68" stroke-width="4" fill="none" d="M0-112L-2-216 -39-275M1-147L42-219 85-242"/>
+</g>
+<linearGradient id="mist" x2="0" y2="1"><stop stop-color="#ffeedf" stop-opacity="0"/><stop offset="1" stop-color="#f8d2c3" stop-opacity=".7"/></linearGradient>
+
+<pattern id="glass" width="51" height="62" patternUnits="userSpaceOnUse">
+ <path fill="#688a98" d="M0 0H51V62H0Z"/><path fill="#9fbdc4" d="M2 6H47V39H2Z"/>
+ <path stroke="#547382" stroke-width="3" d="M24 5V39M0 20H50"/>
+ <path fill="#e4cfc0" d="M0 43H51V62H0Z"/><path fill="#fbebdb" d="M0 40H51V46H0Z"/>
+</pattern>
+<linearGradient id="front" x2="1" y2=".7"><stop stop-color="#f4e1d6"/><stop offset="1" stop-color="#d6b9b0"/></linearGradient>
+</defs>
+<path fill="#acd1c3" d="M0 473H600V665H0Z"/>
+<path fill="#f6dfc2" d="M0 514L171 507L457 665H0Z"/>
+<path fill="#fdf0d8" d="M165 522L180 522L470 665H407Z"/>
+<path fill="#c7d3b8" d="M0 417H55V382H95V415H106V344H136V483H0Z"/>
+<g transform="matrix(1 -.055 0 1 340 202)">
+ <path fill="url(#glass)" d="M-32 12H290V302H-32Z"/>
+ <path fill="#e7d7c8" d="M-32 0H290V14H-32ZM-30 299H290V326H-30Z"/>
+ <path fill="#f6e4d4" d="M202 8H216V294H202ZM100 8H112V289H100Z"/>
+ <path fill="#53717b" d="M-32 315H290V379H-32Z"/>
+ <path fill="#9c948b" d="M206 314H250V391H206Z"/>
+</g>
+<use href="#tree" transform="translate(87 512) scale(.54)" opacity=".8"/>
+<use href="#tree" transform="translate(176 536) scale(.77)"/>
+<use href="#tree" transform="translate(270 573) scale(1.07)"/>
+<use href="#tree" transform="translate(632 585) scale(1.49)"/>
+<path fill="#9a8881" d="M308 593L458 647L599 605L530 561Z" opacity=".36"/>
+<g transform="matrix(1 -.073 .127 1 315 140)">
+ <path fill="#bca39e" d="M-33 26L0 0V467L-33 453Z"/>
+ <path fill="#968885" d="M-12 20L0 0V467L-12 459Z"/>
+ <path fill="url(#front)" d="M0 0H109V468H0Z"/>
+ <path fill="#a6857b" d="M109 0H114V468H109Z"/>
+ <path fill="#eacfc2" d="M114 0H145V468H114Z"/>
+ <path fill="#b69990" d="M145 0L157 12V461L145 468Z"/>
+ <path stroke="#b79990" stroke-width="1.6" d="M0 53H145"/><path stroke="#b79990" stroke-width="1.6" d="M0 106H145"/><path stroke="#b79990" stroke-width="1.6" d="M0 159H145"/><path stroke="#b79990" stroke-width="1.6" d="M0 212H145"/><path stroke="#b79990" stroke-width="1.6" d="M0 265H145"/><path stroke="#b79990" stroke-width="1.6" d="M0 318H145"/><path stroke="#b79990" stroke-width="1.6" d="M0 371H145"/><path stroke="#b79990" stroke-width="1.6" d="M0 424H145"/>
+ <path d="M12 43Q39 14 89 18Q41 23 12 43Z" fill="#317e72"/>
+ <g text-anchor="middle" font-family="Arial,sans-serif" fill="#31546a" font-weight="900"><text x="60" y="36" font-size="17" letter-spacing="-.8">TAIPEI</text><text x="66" y="49" font-size="13">TECH</text></g>
+ <text font-size="27" font-weight="bold" font-family="Noto Serif TC,PMingLiU,serif" fill="#68483e" text-anchor="middle"><tspan x="55" y="94">國</tspan><tspan x="55" y="137">立</tspan><tspan x="55" y="180">臺</tspan><tspan x="55" y="223">北</tspan><tspan x="55" y="266">科</tspan><tspan x="55" y="309">技</tspan><tspan x="55" y="352">大</tspan><tspan x="55" y="395">學</tspan></text>
+</g>
+<path fill="#e5cabe" d="M271 573L399 626L360 644L227 578Z"/>
+<use href="#leaves" transform="translate(298 563) scale(.77 .48)" color="#698c6f"/>
+<use href="#leaves" transform="translate(362 595) scale(.68 .39)" color="#93aa7c"/>
+<use href="#leaves" transform="translate(516 586) scale(.9 .52)" color="#5a8572"/>
+<use href="#leaves" transform="translate(577 622) scale(1.1 .68)" color="#86a37d"/>
+<path fill="url(#mist)" d="M0 568H600V665H0Z"/>
 </svg>
